@@ -29,6 +29,7 @@ var star_label: Label
 var message_label: Label
 var exit_position := Vector3.ZERO
 var walls: Array[Vector3] = []
+var player_start := Vector3.ZERO
 
 func _ready() -> void:
     _build_environment()
@@ -115,8 +116,6 @@ func _build_maze() -> void:
                 _box(self, "Golden exit pad", world + Vector3(0, 0.12, 0), Vector3(1.45, 0.18, 1.45), Color("#f6c84d"))
     _sphere(self, "Collectible star", Vector3(0, 0.9, 0), 0.42, Color("#ffd34e"))
 
-var player_start := Vector3.ZERO
-
 func _build_player() -> void:
     player = CharacterBody3D.new()
     player.name = "Little Explorer"
@@ -140,8 +139,8 @@ func _build_camera() -> void:
     camera.projection = Camera3D.PROJECTION_ORTHOGONAL
     camera.size = 23
     add_child(camera)
-    camera.position = Vector3(0, 19, -19)
-    camera.rotation_degrees = Vector3(-42, 0, 0)
+    camera.position = player.position + Vector3(0, 19, -19)
+    camera.rotation_degrees = Vector3(42, 0, 0)
     camera.current = true
 
 func _build_lighting() -> void:
