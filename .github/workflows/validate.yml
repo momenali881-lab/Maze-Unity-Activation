@@ -1,0 +1,25 @@
+name: Godot Project Validation
+
+on:
+  push:
+    branches:
+      - feature/godot-clay-city-rebuild-2026-12-02
+  workflow_dispatch:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Godot
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y wget unzip
+          wget -q https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip -O godot.zip
+          unzip -q godot.zip -d godot-bin
+          chmod +x godot-bin/Godot_v4.4.1-stable_linux.x86_64
+          sudo mv godot-bin/Godot_v4.4.1-stable_linux.x86_64 /usr/local/bin/godot
+      - name: Validate project and scripts
+        run: |
+          godot --headless --path . --editor --quit
+          godot --headless --path . --quit-after 5
