@@ -1,0 +1,70 @@
+name: Android APK Build
+
+on:
+  push:
+    branches:
+      - feature/godot-clay-city-rebuild-2026-12-02
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: |
+          sdkmanager --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          yes | sdkmanager --licenses
+
+      - name: Download Godot 4.4.1 editor
+        run: |
+          wget -q https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip -O godot.zip
+          unzip -q godot.zip -d godot-bin
+          chmod +x godot-bin/Godot_v4.4.1-stable_linux.x86_64
+          sudo mv godot-bin/Godot_v4.4.1-stable_linux.x86_64 /usr/local/bin/godot
+
+      - name: Install matching Android export templates
+        run: |
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.4.1.stable"
+          wget -q https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_export_templates.tpz -O templates.tpz
+          unzip -q templates.tpz -d templates-unpacked
+          find templates-unpacked -type f -exec cp {} "$HOME/.local/share/godot/export_templates/4.4.1.stable/" \;
+
+      - name: Import and validate project
+        run: |
+          godot --headless --path . --editor --quit
+          godot --headless --path . --quit-after 5
+
+      - name: Export Android APK
+        run: |
+          mkdir -p build
+          godot --headless --path . --export-debug "Android" build/maze-clay-city.apk
+
+      - name: Verify APK
+        run: |
+          test -s build/maze-clay-city.apk
+          file build/maze-clay-city.apk
+          unzip -t build/maze-clay-city.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: maze-clay-city-android-apk
+          path: build/maze-clay-city.apk
+          if-no-files-found: error
+          retention-days: 14
